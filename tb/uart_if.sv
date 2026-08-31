@@ -1,59 +1,56 @@
-// ============================================================================
+`timescale 1ns/1ps
+
+// ============================================================
 // File: uart_if.sv
-// Description: UART Verification Interface defining signal contracts and modports.
-// ============================================================================
+// Description: UART Verification Interface for uart_top DUT
+// ============================================================
 
-interface uart_if(input logic clk, input logic rst_n);
-  // Transmit side signals
-  logic tx;
+interface uart_if(input logic clk, input logic reset);
+  // Transmit side
+  logic       tx;
   logic [7:0] tx_data;
-  logic tx_start;
-  logic tx_busy;
+  logic       tx_start;
+  logic       tx_busy;
 
-  // Receive side signals
-  logic rx;
+  // Receive side
+  logic       rx;
   logic [7:0] rx_data;
-  logic rx_valid;
+  logic       rx_done;
 
-  // Error flags
-  logic parity_err;
-  logic frame_err;
+  // Error status flags
+  logic       framing_error;
+  logic       parity_error;
 
-  // Configuration controls
-  logic [1:0] parity_mode;   // 2'b00: None, 2'b01: Even, 2'b10: Odd
-  logic stop_bits_sel;       // 1'b0: 1 stop bit, 1'b1: 2 stop bits
-
-  // Testbench Error Injection Controls (for stub testing & assertion validation)
-  logic inject_parity_err;
-  logic inject_frame_err;
+  // Fault injection controls
+  logic       inject_parity_err;
+  logic       inject_frame_err;
 
   // Clocking block for driver
   clocking drv_cb @(posedge clk);
     default input #1step output #1ns;
-    output tx_start, tx_data, parity_mode, stop_bits_sel, inject_parity_err, inject_frame_err;
-    input  tx_busy, tx, rx, rx_data, rx_valid, parity_err, frame_err;
+    output tx_start, tx_data, rx, inject_parity_err, inject_frame_err;
+    input  tx_busy, tx, rx_data, rx_done, framing_error, parity_error;
   endclocking
 
   // Clocking block for monitor
   clocking mon_cb @(posedge clk);
     default input #1step output #1ns;
-    input tx_start, tx_data, tx_busy, tx, rx, rx_data, rx_valid,
-          parity_err, frame_err, parity_mode, stop_bits_sel;
+    input tx_start, tx_data, tx_busy, tx, rx, rx_data, rx_done, framing_error, parity_error;
   endclocking
 
   // Modports
   modport DUT (
-    input clk, rst_n, tx_start, tx_data, parity_mode, stop_bits_sel, inject_parity_err, inject_frame_err, rx,
-    output tx, rx_data, tx_busy, rx_valid, parity_err, frame_err
+    input  clk, reset, tx_start, tx_data, rx,
+    output tx, tx_busy, rx_data, rx_done, framing_error, parity_error
   );
 
   modport DRIVER (
     clocking drv_cb,
-    input clk, rst_n
+    input clk, reset
   );
 
   modport MONITOR (
     clocking mon_cb,
-    input clk, rst_n
+    input clk, reset
   );
 endinterface

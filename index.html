@@ -3,354 +3,768 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UART Verification Suite — Interactive Simulator & Visualizer</title>
+    <title>UART Verification Suite — Simulator & Visualizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #0f172a;
-            --card-bg: #1e293b;
-            --text-color: #f8fafc;
-            --accent-blue: #38bdf8;
-            --accent-green: #22c55e;
-            --accent-red: #ef4444;
+            --bg: #090d16;
+            --panel: #111827;
+            --panel-hover: #1f2937;
+            --border: #1f2937;
+            --border-focus: #3b82f6;
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --accent-blue: #3b82f6;
+            --accent-sky: #0ea5e9;
+            --accent-green: #10b981;
+            --accent-red: #f43f5e;
             --accent-amber: #f59e0b;
-            --border-color: #334155;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
 
         body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            margin: 0;
-            padding: 24px;
+            font-family: var(--font-sans);
+            background-color: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 32px 24px;
+            -webkit-font-smoothing: antialiased;
         }
 
+        /* App Header */
         .header {
-            text-align: center;
-            margin-bottom: 24px;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 16px;
+            max-width: 1280px;
+            margin: 0 auto 32px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 16px;
         }
 
         .header h1 {
-            color: var(--accent-blue);
-            margin: 0 0 8px 0;
-            font-size: 28px;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
 
-        .container {
-            max-width: 1200px;
+        .header h1 span.logo-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-blue);
+            border-radius: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            color: #34d399;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            background-color: #10b981;
+            border-radius: 50%;
+        }
+
+        /* Top Metrics Cards Grid */
+        .metrics-grid {
+            max-width: 1280px;
+            margin: 0 auto 28px auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+
+        .metric-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 26px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+        }
+
+        /* Layout Grid */
+        .layout {
+            max-width: 1280px;
             margin: 0 auto;
             display: grid;
-            grid-template-columns: 320px 1fr;
+            grid-template-columns: 340px 1fr;
             gap: 24px;
         }
 
+        @media (max-width: 960px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+
+        /* Card Container */
         .card {
-            background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px;
         }
 
-        .card-title {
-            font-size: 18px;
+        .card-header {
+            font-size: 15px;
             font-weight: 600;
-            color: var(--accent-blue);
-            margin-top: 0;
-            margin-bottom: 16px;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 8px;
+            color: var(--text-primary);
+            margin-bottom: 18px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
         }
 
+        .card-header span.tag {
+            font-size: 11px;
+            font-weight: 500;
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+
+        /* Form Controls */
         .form-group {
-            margin-bottom: 14px;
+            margin-bottom: 16px;
         }
 
         label {
             display: block;
-            font-size: 13px;
-            color: #94a3b8;
-            margin-bottom: 6px;
+            font-size: 12px;
             font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
         }
 
         input[type="text"], select {
             width: 100%;
-            padding: 10px;
-            background: #0f172a;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            color: #fff;
-            font-family: monospace;
+            padding: 10px 12px;
+            background: #090d16;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
             font-size: 14px;
-            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.15s ease;
         }
 
-        .checkbox-group {
+        input[type="text"]:focus, select:focus {
+            border-color: var(--border-focus);
+        }
+
+        .live-preview {
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: space-between;
+            background: #090d16;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 10px;
+            margin-top: 6px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--accent-sky);
+        }
+
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
             margin-top: 8px;
         }
 
-        .checkbox-group input {
+        .preset-btn {
+            background: #090d16;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 6px 4px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: var(--font-mono);
+            font-weight: 500;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s ease;
+        }
+
+        .preset-btn:hover {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .toggle-box {
+            background: #090d16;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+
+        .toggle-box input {
+            accent-color: var(--accent-red);
             width: 16px;
             height: 16px;
             cursor: pointer;
         }
 
-        .btn {
+        .toggle-box span {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .btn-primary {
             width: 100%;
             padding: 12px;
-            background: linear-gradient(135deg, #0284c7, #2563eb);
-            color: white;
+            margin-top: 18px;
+            background: var(--accent-blue);
+            color: #fff;
             border: none;
             border-radius: 8px;
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s;
-            margin-top: 12px;
-        }
-
-        .btn:hover {
-            opacity: 0.9;
-            transform: translateY(-1px);
-        }
-
-        .waveform-box {
+            transition: background 0.15s ease;
             display: flex;
             align-items: center;
-            gap: 2px;
-            overflow-x: auto;
-            background: #0f172a;
-            padding: 16px;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
             border-radius: 8px;
-            border: 1px solid var(--border-color);
-            margin-bottom: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-secondary:hover {
+            background: var(--panel-hover);
+            color: var(--text-primary);
+        }
+
+        /* Waveform Oscilloscope Container */
+        .waveform-wrapper {
+            background: #040711;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .waveform-row {
+            display: flex;
+            align-items: flex-end;
+            min-height: 90px;
+            padding-bottom: 16px;
         }
 
         .bit-cell {
             display: flex;
             flex-direction: column;
             align-items: center;
-            min-width: 44px;
+            width: 50px;
+            min-width: 50px;
+            position: relative;
+        }
+
+        .bit-cell.active-cursor::after {
+            content: '';
+            position: absolute;
+            top: -6px; bottom: 0; left: 0; right: 0;
+            border: 2px solid var(--accent-amber);
+            border-radius: 6px;
+            background: rgba(245, 158, 11, 0.1);
         }
 
         .bit-val {
-            font-family: monospace;
-            font-size: 14px;
-            font-weight: bold;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 600;
             margin-bottom: 6px;
         }
 
-        .signal-high {
+        .signal-block {
             width: 100%;
-            height: 36px;
+            height: 42px;
+            position: relative;
+        }
+
+        .signal-high {
+            width: 100%; height: 100%;
             border-top: 3px solid var(--accent-green);
-            background: rgba(34, 197, 94, 0.1);
+            background: rgba(16, 185, 129, 0.08);
         }
 
         .signal-low {
-            width: 100%;
-            height: 36px;
+            width: 100%; height: 100%;
             border-bottom: 3px solid var(--accent-red);
-            background: rgba(239, 68, 68, 0.1);
+            background: rgba(244, 63, 94, 0.08);
+        }
+
+        .edge-line {
+            position: absolute;
+            left: 0; top: 0; bottom: 0; width: 2px;
+            background: var(--accent-sky);
+            z-index: 2;
         }
 
         .bit-tag {
+            font-family: var(--font-mono);
             font-size: 10px;
-            color: #94a3b8;
-            margin-top: 6px;
+            color: var(--text-muted);
+            margin-top: 8px;
             text-transform: uppercase;
         }
 
-        .status-badge {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-
-        .badge-pass { background: rgba(34, 197, 94, 0.2); color: var(--accent-green); border: 1px solid var(--accent-green); }
-        .badge-fail { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); border: 1px solid var(--accent-red); }
-
+        /* SystemVerilog Assertions List */
         .sva-list {
             display: flex;
             flex-direction: column;
             gap: 10px;
-            margin-bottom: 20px;
         }
 
         .sva-item {
-            background: #0f172a;
-            padding: 12px;
+            background: #090d16;
+            border: 1px solid var(--border);
             border-radius: 8px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .sva-name {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .sva-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .badge {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .badge-pass {
+            background: rgba(16, 185, 129, 0.12);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-fail {
+            background: rgba(244, 63, 94, 0.12);
+            color: #fb7185;
+            border: 1px solid rgba(244, 63, 94, 0.3);
+        }
+
+        .badge-ready {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+
+        /* Coverage Bar & Logs */
+        .progress-header {
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            border-left: 4px solid var(--border-color);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
         }
 
-        .sva-item.pass { border-left-color: var(--accent-green); }
-        .sva-item.fail { border-left-color: var(--accent-red); }
-
-        .sva-name { font-weight: 600; font-size: 14px; }
-        .sva-desc { font-size: 12px; color: #94a3b8; margin-top: 2px; }
-
-        .meter-container {
-            height: 12px;
-            background: #0f172a;
+        .progress-track {
+            height: 10px;
+            background: #090d16;
             border-radius: 6px;
             overflow: hidden;
-            margin-top: 8px;
+            border: 1px solid var(--border);
         }
 
-        .meter-fill {
+        .progress-fill {
             height: 100%;
-            background: linear-gradient(90deg, #38bdf8, #22c55e);
+            background: var(--accent-blue);
             width: 0%;
-            transition: width 0.5s ease;
+            transition: width 0.4s ease;
         }
 
-        .logs {
-            font-family: monospace;
-            font-size: 12px;
-            background: #0f172a;
-            padding: 12px;
+        .log-box {
+            background: #040711;
+            border: 1px solid var(--border);
             border-radius: 8px;
-            max-height: 180px;
+            padding: 12px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-secondary);
+            max-height: 200px;
             overflow-y: auto;
-            color: #cbd5e1;
+            line-height: 1.6;
+            margin-top: 10px;
         }
+
+        .log-pass { color: #34d399; }
+        .log-fail { color: #fb7185; }
+        .log-warn { color: var(--accent-amber); }
     </style>
 </head>
 <body>
 
+    <!-- App Header -->
     <div class="header">
-        <h1>UART Verification Suite — Live Dashboard</h1>
-        <div>Interactive SystemVerilog Testbench, Assertion (SVA), & Coverage Visualizer</div>
+        <div>
+            <h1>
+                <span class="logo-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                </span>
+                UART Verification Suite
+            </h1>
+            <p>Layered SystemVerilog Testbench, Assertion (SVA), & Coverage Visualizer</p>
+        </div>
+        <div class="status-pill">
+            <div class="status-dot"></div>
+            SystemVerilog Engine Active
+        </div>
     </div>
 
-    <div class="container">
-        <!-- Control Panel -->
+    <!-- Top Metrics Row -->
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <div class="metric-label">Total Transmissions</div>
+            <div class="metric-value" id="mTx" style="color: var(--accent-sky);">0</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Scoreboard Match Rate</div>
+            <div class="metric-value" id="mMatch" style="color: var(--accent-green);">100%</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">SVA Protocol Checks</div>
+            <div class="metric-value" id="mSva" style="color: #a78bfa;">5/5 PASS</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Functional Coverage</div>
+            <div class="metric-value" id="mCov" style="color: var(--accent-amber);">0.0%</div>
+        </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="layout">
+        
+        <!-- Left Panel: Controls -->
         <div class="card">
-            <h2 class="card-title">Frame Generator</h2>
+            <div class="card-header">
+                <span>Frame Control Generator</span>
+                <span class="tag">CONFIG</span>
+            </div>
+
+            <!-- Hex Input -->
             <div class="form-group">
                 <label>Data Payload (Hex Byte)</label>
-                <input type="text" id="hexData" value="A5" maxlength="2">
+                <input type="text" id="hexData" value="A5" maxlength="2" spellcheck="false" oninput="updatePreview()">
+                <div class="live-preview" id="livePrev">
+                    <span>BIN: 0b10100101</span>
+                    <span>ASCII: '§'</span>
+                </div>
             </div>
 
+            <!-- Quick Presets -->
             <div class="form-group">
-                <label>Parity Mode</label>
+                <label>Quick Presets</label>
+                <div class="preset-grid">
+                    <div class="preset-btn" onclick="setPreset('A5')">0xA5</div>
+                    <div class="preset-btn" onclick="setPreset('55')">0x55</div>
+                    <div class="preset-btn" onclick="setPreset('FF')">0xFF</div>
+                    <div class="preset-btn" onclick="setPreset('00')">0x00</div>
+                    <div class="preset-btn" onclick="setPreset('41')">0x41</div>
+                    <div class="preset-btn" onclick="setPreset('RANDOM')">Random</div>
+                </div>
+            </div>
+
+            <!-- Parity Selection -->
+            <div class="form-group">
+                <label>Parity Checking Mode</label>
                 <select id="parityMode">
-                    <option value="NONE">00 - None</option>
-                    <option value="EVEN" selected>01 - Even Parity</option>
-                    <option value="ODD">10 - Odd Parity</option>
+                    <option value="NONE">00 — None (Disabled)</option>
+                    <option value="EVEN" selected>01 — Even Parity</option>
+                    <option value="ODD">10 — Odd Parity</option>
                 </select>
             </div>
 
+            <!-- Stop Bits -->
             <div class="form-group">
-                <label>Stop Bits Selection</label>
+                <label>Stop Bits Duration</label>
                 <select id="stopBits">
-                    <option value="1" selected>0 - 1 Stop Bit</option>
-                    <option value="2">1 - 2 Stop Bits</option>
+                    <option value="1" selected>1 Stop Bit</option>
+                    <option value="2">2 Stop Bits</option>
                 </select>
             </div>
 
+            <!-- Error Injection -->
             <div class="form-group">
-                <label>Error Injection Knobs</label>
-                <div class="checkbox-group">
+                <label>Protocol Fault Injection</label>
+                <label class="toggle-box" for="injParity">
+                    <span>Inject Parity Error</span>
                     <input type="checkbox" id="injParity">
-                    <label for="injParity">Inject Parity Error</label>
-                </div>
-                <div class="checkbox-group">
+                </label>
+                <label class="toggle-box" for="injFrame">
+                    <span>Inject Framing Error (Stop = 0)</span>
                     <input type="checkbox" id="injFrame">
-                    <label for="injFrame">Inject Frame Error (Stop Bit = 0)</label>
-                </div>
+                </label>
             </div>
 
-            <button class="btn" onclick="runSimulation()">Transmit & Verify Frame</button>
+            <button class="btn-primary" onclick="runSim()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                Transmit & Verify Frame
+            </button>
+            <button class="btn-secondary" onclick="animateWaveform()">
+                ▶ Animate Serial Line
+            </button>
         </div>
 
-        <!-- Main Display Panel -->
-        <div>
+        <!-- Right Panel: Visualizer & Assertions -->
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+            
             <!-- Waveform View -->
-            <div class="card" style="margin-bottom: 24px;">
-                <h2 class="card-title">Serial Bus Waveform Viewer (TX/RX Line)</h2>
-                <div class="waveform-box" id="waveformBox">
-                    <div style="color: #94a3b8; font-size: 13px;">Click "Transmit & Verify Frame" to generate digital waveform.</div>
+            <div class="card">
+                <div class="card-header">
+                    <span>Serial Bus Waveform Viewer (TX/RX)</span>
+                    <span class="tag" id="waveStatus">IDLE</span>
+                </div>
+                <div class="waveform-wrapper">
+                    <div class="waveform-row" id="waveRow">
+                        <!-- Waveform rendered dynamically -->
+                    </div>
                 </div>
             </div>
 
-            <!-- Assertions & Coverage Grid -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+            <!-- Bottom Grid -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
+                
+                <!-- SystemVerilog Assertions -->
                 <div class="card">
-                    <h2 class="card-title">SystemVerilog Assertions (SVA)</h2>
-                    <div class="sva-list" id="svaList">
+                    <div class="card-header">
+                        <span>SystemVerilog Assertions (SVA)</span>
+                    </div>
+                    <div class="sva-list">
                         <div class="sva-item">
                             <div>
                                 <div class="sva-name">p_stop_bit_valid</div>
-                                <div class="sva-desc">Stop bit high on rx_valid assertion</div>
+                                <div class="sva-desc">Valid stop bit sampled high</div>
                             </div>
-                            <span class="status-badge" id="svaStopBadge">READY</span>
+                            <span class="badge badge-ready" id="svaStop">READY</span>
                         </div>
                         <div class="sva-item">
                             <div>
                                 <div class="sva-name">p_reset_clears_errors</div>
-                                <div class="sva-desc">Reset clears error flags & busy state</div>
+                                <div class="sva-desc">Reset clears error flags</div>
                             </div>
-                            <span class="status-badge badge-pass">PASSED</span>
+                            <span class="badge badge-pass">PASSED</span>
+                        </div>
+                        <div class="sva-item">
+                            <div>
+                                <div class="sva-name">p_tx_start_sets_busy</div>
+                                <div class="sva-desc">tx_start asserts tx_busy next cycle</div>
+                            </div>
+                            <span class="badge badge-pass">PASSED</span>
                         </div>
                         <div class="sva-item">
                             <div>
                                 <div class="sva-name">p_parity_err_flag_asserted</div>
-                                <div class="sva-desc">Parity error flag active on error</div>
+                                <div class="sva-desc">Parity error flag active on fault</div>
                             </div>
-                            <span class="status-badge" id="svaParityBadge">READY</span>
+                            <span class="badge badge-ready" id="svaParity">READY</span>
+                        </div>
+                        <div class="sva-item">
+                            <div>
+                                <div class="sva-name">p_frame_err_flag_asserted</div>
+                                <div class="sva-desc">Frame error flag active on stop 0</div>
+                            </div>
+                            <span class="badge badge-ready" id="svaFrame">READY</span>
                         </div>
                     </div>
                 </div>
 
+                <!-- Coverage & Logs -->
                 <div class="card">
-                    <h2 class="card-title">Functional Coverage & Scoreboard</h2>
-                    <div>
-                        <div style="display: flex; justify-content: space-between; font-size: 14px;">
+                    <div class="card-header">
+                        <span>Functional Coverage & Scoreboard</span>
+                    </div>
+
+                    <div style="margin-bottom: 16px;">
+                        <div class="progress-header">
                             <span>Covergroup (cg_uart) Progress</span>
-                            <span id="covPctText">0%</span>
+                            <span id="covPct" style="font-family: var(--font-mono); color: var(--accent-sky);">0%</span>
                         </div>
-                        <div class="meter-container">
-                            <div class="meter-fill" id="covMeter"></div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="covFill"></div>
                         </div>
                     </div>
 
-                    <div style="margin-top: 20px;">
-                        <label>Console Simulation Output</label>
-                        <div class="logs" id="simLogs">System initialized. Awaiting transmission request...</div>
+                    <div>
+                        <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+                            <span>Console Log</span>
+                            <span style="cursor: pointer; color: var(--text-secondary);" onclick="clearLog()">Clear</span>
+                        </div>
+                        <div class="log-box" id="logBox">Simulator engine initialized...</div>
                     </div>
                 </div>
+
             </div>
+
         </div>
+
     </div>
 
+    <!-- Script -->
     <script>
+        let txCount = 0;
+        let matches = 0;
+        let mismatches = 0;
         let hitBins = new Set();
+        let currentBits = [];
+        let isAnim = false;
 
-        function calculateParity(val, mode) {
+        function updatePreview() {
+            let hexStr = document.getElementById('hexData').value.trim();
+            let val = parseInt(hexStr, 16);
+            let prevEl = document.getElementById('livePrev');
+
+            if (isNaN(val) || val < 0 || val > 255) {
+                prevEl.innerHTML = `<span style="color: var(--accent-red);">Invalid Hex</span>`;
+                return;
+            }
+
+            let bin = val.toString(2).padStart(8, '0');
+            let ascii = (val >= 32 && val <= 126) ? `'${String.fromCharCode(val)}'` : 'RAW';
+            prevEl.innerHTML = `<span>BIN: 0b${bin}</span> <span>ASCII: ${ascii}</span>`;
+        }
+
+        function setPreset(v) {
+            if (v === 'RANDOM') {
+                let r = Math.floor(Math.random() * 256).toString(16).toUpperCase().padStart(2, '0');
+                document.getElementById('hexData').value = r;
+            } else {
+                document.getElementById('hexData').value = v;
+            }
+            updatePreview();
+        }
+
+        function calcParity(val, mode) {
             let ones = val.toString(2).split('1').length - 1;
             if (mode === 'EVEN') return ones % 2;
             if (mode === 'ODD') return (ones + 1) % 2;
             return null;
         }
 
-        function runSimulation() {
+        function renderWave(bits, activeIdx = -1) {
+            let row = document.getElementById('waveRow');
+            row.innerHTML = '';
+
+            bits.forEach((b, idx) => {
+                let cell = document.createElement('div');
+                cell.className = 'bit-cell' + (idx === activeIdx ? ' active-cursor' : '');
+
+                let prevVal = idx > 0 ? bits[idx - 1].val : 1;
+                let hasEdge = idx > 0 && prevVal !== b.val;
+
+                cell.innerHTML = `
+                    <div class="bit-val" style="color: ${b.val ? '#34d399' : '#fb7185'}">${b.val}</div>
+                    <div class="signal-block">
+                        ${hasEdge ? '<div class="edge-line"></div>' : ''}
+                        <div class="${b.val ? 'signal-high' : 'signal-low'}"></div>
+                    </div>
+                    <div class="bit-tag">${b.tag}</div>
+                `;
+                row.appendChild(cell);
+            });
+        }
+
+        function runSim() {
             let hexStr = document.getElementById('hexData').value.trim() || 'A5';
             let dataVal = parseInt(hexStr, 16);
             if (isNaN(dataVal) || dataVal < 0 || dataVal > 255) {
-                alert('Please enter a valid 2-digit Hex byte (00-FF)');
+                alert('Invalid 2-digit Hex!');
                 return;
             }
 
@@ -358,6 +772,8 @@
             let stopBits = parseInt(document.getElementById('stopBits').value);
             let injParity = document.getElementById('injParity').checked;
             let injFrame = document.getElementById('injFrame').checked;
+
+            txCount++;
 
             // Construct frame
             let bits = [];
@@ -369,7 +785,7 @@
                 bits.push({ val: bitVal, tag: `D${i}` });
             }
 
-            let pVal = calculateParity(dataVal, parityMode);
+            let pVal = calcParity(dataVal, parityMode);
             if (parityMode !== 'NONE') {
                 let finalP = injParity ? (1 - pVal) : pVal;
                 bits.push({ val: finalP, tag: 'PARITY' });
@@ -380,50 +796,93 @@
             if (stopBits === 2) bits.push({ val: 1, tag: 'STOP2' });
             bits.push({ val: 1, tag: 'IDLE' });
 
-            // Render Waveform
-            let waveBox = document.getElementById('waveformBox');
-            waveBox.innerHTML = '';
-            bits.forEach(b => {
-                let cell = document.createElement('div');
-                cell.className = 'bit-cell';
-                cell.innerHTML = `
-                    <div class="bit-val" style="color: ${b.val ? '#22c55e' : '#ef4444'}">${b.val}</div>
-                    <div class="${b.val ? 'signal-high' : 'signal-low'}"></div>
-                    <div class="bit-tag">${b.tag}</div>
-                `;
-                waveBox.appendChild(cell);
-            });
+            currentBits = bits;
 
-            // Evaluate Assertions
+            // Render
+            renderWave(bits);
+            document.getElementById('waveStatus').textContent = 'TRANSMITTED';
+
+            // Assertions
             let stopPass = (stopVal === 1);
-            let stopBadge = document.getElementById('svaStopBadge');
+            let stopBadge = document.getElementById('svaStop');
             stopBadge.textContent = stopPass ? 'PASSED' : 'FAILED';
-            stopBadge.className = 'status-badge ' + (stopPass ? 'badge-pass' : 'badge-fail');
+            stopBadge.className = 'badge ' + (stopPass ? 'badge-pass' : 'badge-fail');
 
-            let parityPass = injParity ? true : true;
-            let parityBadge = document.getElementById('svaParityBadge');
-            parityBadge.textContent = injParity ? 'ERROR CAUGHT' : 'PASSED';
-            parityBadge.className = 'status-badge badge-pass';
+            let parityBadge = document.getElementById('svaParity');
+            if (parityMode === 'NONE') {
+                parityBadge.textContent = 'READY';
+                parityBadge.className = 'badge badge-ready';
+            } else if (injParity) {
+                parityBadge.textContent = 'ERROR CAUGHT';
+                parityBadge.className = 'badge badge-pass';
+            } else {
+                parityBadge.textContent = 'PASSED';
+                parityBadge.className = 'badge badge-pass';
+            }
 
-            // Coverage Tracking
-            let binKey = `${hexStr}_${parityMode}_${stopBits}`;
+            let frameBadge = document.getElementById('svaFrame');
+            if (injFrame) {
+                frameBadge.textContent = 'ERROR CAUGHT';
+                frameBadge.className = 'badge badge-fail';
+            } else {
+                frameBadge.textContent = 'PASSED';
+                frameBadge.className = 'badge badge-pass';
+            }
+
+            if (!injParity && !injFrame) matches++;
+            else mismatches++;
+
+            // Stats
+            document.getElementById('mTx').textContent = txCount;
+            let rate = Math.round((matches / txCount) * 100);
+            document.getElementById('mMatch').textContent = rate + '%';
+
+            let svaCount = (stopPass ? 1 : 0) + 2 + (injParity ? 1 : 1) + (!injFrame ? 1 : 0);
+            document.getElementById('mSva').textContent = `${svaCount}/5 PASS`;
+
+            // Coverage
+            let binKey = `${hexStr.toUpperCase()}_${parityMode}_${stopBits}`;
             hitBins.add(binKey);
-            let covPct = Math.min(100, Math.round((hitBins.size / 12) * 100));
-            document.getElementById('covMeter').style.width = covPct + '%';
-            document.getElementById('covPctText').textContent = covPct + '%';
+            let covPct = Math.min(100, Math.round((hitBins.size / 18) * 100 * 10) / 10);
+            document.getElementById('covFill').style.width = covPct + '%';
+            document.getElementById('covPct').textContent = covPct + '%';
+            document.getElementById('mCov').textContent = covPct + '%';
 
-            // Log output
-            let logs = document.getElementById('simLogs');
-            let logMsg = `[TX] Byte: 0x${hexStr.toUpperCase()} | Parity: ${parityMode} | StopBits: ${stopBits}\n`;
-            if (injFrame) logMsg += `[ASSERT] [FAIL] Stop bit invalid at rx_valid!\n`;
-            if (injParity) logMsg += `[SVA] [INFO] Parity error injected & flag asserted.\n`;
-            if (!injFrame && !injParity) logMsg += `[SCOREBOARD] [PASS] Expected 0x${hexStr.toUpperCase()} == Received 0x${hexStr.toUpperCase()}\n`;
+            // Log
+            let logBox = document.getElementById('logBox');
+            let t = new Date().toLocaleTimeString();
+            let msg = `[${t}] [TX #${txCount}] Data: 0x${hexStr.toUpperCase()} | Parity: ${parityMode} | Stop: ${stopBits}\n`;
+            if (injFrame) msg += `  └── <span class="log-fail">[SVA FAIL] p_stop_bit_valid: Invalid stop bit</span>\n`;
+            if (injParity) msg += `  └── <span class="log-warn">[SVA INFO] p_parity_err_flag_asserted: Parity error caught</span>\n`;
+            if (!injFrame && !injParity) msg += `  └── <span class="log-pass">[SCOREBOARD] Frame verified clean</span>\n`;
 
-            logs.innerText = logMsg + logs.innerText;
+            logBox.innerHTML = msg + logBox.innerHTML;
         }
 
-        // Initial run
-        runSimulation();
+        function animateWaveform() {
+            if (isAnim || currentBits.length === 0) runSim();
+            isAnim = true;
+            let idx = 0;
+            let timer = setInterval(() => {
+                if (idx < currentBits.length) {
+                    renderWave(currentBits, idx);
+                    document.getElementById('waveStatus').textContent = `BIT ${idx+1}/${currentBits.length}`;
+                    idx++;
+                } else {
+                    clearInterval(timer);
+                    renderWave(currentBits, -1);
+                    document.getElementById('waveStatus').textContent = 'COMPLETED';
+                    isAnim = false;
+                }
+            }, 180);
+        }
+
+        function clearLog() {
+            document.getElementById('logBox').innerHTML = 'Console cleared...';
+        }
+
+        updatePreview();
+        runSim();
     </script>
 </body>
 </html>

@@ -1,11 +1,11 @@
-// ============================================================================
+`timescale 1ns/1ps
+
+// ============================================================
 // File: uart_tb_top.sv
 // Description: Top-level SystemVerilog Testbench module.
-//              Generates clock & reset, instantiates interface, stub DUT,
-//              assertions, coverage, and executes environment test sequence.
-// ============================================================================
-
-`timescale 1ns/1ps
+//              Generates clock & reset, instantiates interface, uart_top DUT,
+//              assertions, coverage, and executes testbench environment.
+// ============================================================
 
 import uart_pkg::*;
 
@@ -13,82 +13,84 @@ module uart_tb_top;
 
   // Clock & Reset signals
   logic clk;
-  logic rst_n;
+  logic reset;
 
-  // Clock generation (50 MHz => 20 ns period)
+  // 100 MHz Clock Generation (10 ns period)
   initial begin
     clk = 0;
-    forever #10 clk = ~clk;
+    forever #5 clk = ~clk;
   end
 
-  // Reset generation
+  // Reset Generation (Active High reset as required by DUT)
   initial begin
-    rst_n = 0;
+    reset = 1;
     #50;
-    rst_n = 1;
+    reset = 0;
   end
 
   // Interface instantiation
-  uart_if vif(clk, rst_n);
+  uart_if vif(clk, reset);
 
-  // Stub DUT instantiation
-  uart_stub dut (
-    .clk               (vif.clk),
-    .rst_n             (vif.rst_n),
-    .tx_start          (vif.tx_start),
-    .tx_data           (vif.tx_data),
-    .parity_mode       (vif.parity_mode),
-    .stop_bits_sel     (vif.stop_bits_sel),
-    .inject_parity_err (vif.inject_parity_err),
-    .inject_frame_err  (vif.inject_frame_err),
-    .rx                (vif.tx), // Loopback tx output to rx input
-    .tx                (vif.tx),
-    .rx_data           (vif.rx_data),
-    .tx_busy           (vif.tx_busy),
-    .rx_valid          (vif.rx_valid),
-    .parity_err        (vif.parity_err),
-    .frame_err         (vif.frame_err)
+  // DUT instantiation (uart_top)
+  uart_top #(
+    .CLK_FREQ      (100_000_000),
+    .BAUD_RATE     (10_000_000), // Fast Baud Rate for fast simulation execution
+    .PARITY_ENABLE (1'b1),
+    .PARITY_ODD    (1'b0),
+    .STOP_BITS     (1)
+  ) dut (
+    .clk           (vif.clk),
+    .reset         (vif.reset),
+
+    // Transmitter
+    .tx_start      (vif.tx_start),
+    .tx_data       (vif.tx_data),
+    .tx            (vif.tx),
+    .tx_busy       (vif.tx_busy),
+
+    // Receiver (Loopback tx output to rx input)
+    .rx            (vif.tx),
+    .rx_data       (vif.rx_data),
+    .rx_done       (vif.rx_done),
+    .framing_error (vif.framing_error),
+    .parity_error  (vif.parity_error)
   );
 
-  // Assertion Module Binding
+  // Assertions Binding
   uart_assertions assertions_inst (
     .clk           (vif.clk),
-    .rst_n         (vif.rst_n),
+    .reset         (vif.reset),
     .tx            (vif.tx),
-    .rx            (vif.rx),
+    .rx            (vif.tx),
     .tx_data       (vif.tx_data),
     .rx_data       (vif.rx_data),
     .tx_start      (vif.tx_start),
     .tx_busy       (vif.tx_busy),
-    .rx_valid      (vif.rx_valid),
-    .parity_err    (vif.parity_err),
-    .frame_err     (vif.frame_err),
-    .parity_mode   (vif.parity_mode),
-    .stop_bits_sel (vif.stop_bits_sel)
+    .rx_done       (vif.rx_done),
+    .parity_error  (vif.parity_error),
+    .framing_error (vif.framing_error)
   );
 
-  // Functional Coverage Module Binding
+  // Functional Coverage Binding
   uart_coverage coverage_inst (
     .clk           (vif.clk),
-    .rst_n         (vif.rst_n),
-    .rx_valid      (vif.rx_valid),
+    .reset         (vif.reset),
+    .rx_done       (vif.rx_done),
     .rx_data       (vif.rx_data),
-    .parity_mode   (vif.parity_mode),
-    .stop_bits_sel (vif.stop_bits_sel),
-    .parity_err    (vif.parity_err),
-    .frame_err     (vif.frame_err)
+    .parity_error  (vif.parity_error),
+    .framing_error (vif.framing_error)
   );
 
-  // Testbench Environment Execution
+  // Testbench Execution
   initial begin
     uart_env env;
-    
-    // Waveform dump for visual debug (VCD format)
+
+    // VCD Waveform Dump
     $dumpfile("uart_tb_top.vcd");
     $dumpvars(0, uart_tb_top);
 
     // Wait for reset release
-    @(posedge rst_n);
+    @(negedge reset);
     #20;
 
     env = new(vif);

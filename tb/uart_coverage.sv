@@ -1,22 +1,21 @@
-// ============================================================================
+`timescale 1ns/1ps
+
+// ============================================================
 // File: uart_coverage.sv
 // Description: Functional Coverage module using SystemVerilog covergroups.
-//              Measures coverage across data patterns, parity modes, stop bit sel,
-//              and error injection combinations.
-// ============================================================================
+//              Measures coverage across data patterns, error flags, and configurations.
+// ============================================================
 
 module uart_coverage(
-  input logic clk,
-  input logic rst_n,
-  input logic rx_valid,
+  input logic       clk,
+  input logic       reset,
+  input logic       rx_done,
   input logic [7:0] rx_data,
-  input logic [1:0] parity_mode,
-  input logic stop_bits_sel,
-  input logic parity_err,
-  input logic frame_err
+  input logic       parity_error,
+  input logic       framing_error
 );
 
-  covergroup cg_uart @(posedge rx_valid);
+  covergroup cg_uart @(posedge rx_done);
     option.per_instance = 1;
     option.name = "cg_uart_instance";
 
@@ -29,31 +28,16 @@ module uart_coverage(
       bins others = default;
     }
 
-    // Parity mode coverpoint
-    parity_cp: coverpoint parity_mode {
-      bins none = {2'b00};
-      bins even = {2'b01};
-      bins odd  = {2'b10};
-    }
-
-    // Stop bits selection coverpoint
-    stop_cp: coverpoint stop_bits_sel {
-      bins stop_1bit  = {1'b0};
-      bins stop_2bits = {1'b1};
-    }
-
     // Error combination coverpoint
-    err_cp: coverpoint {parity_err, frame_err} {
+    err_cp: coverpoint {parity_error, framing_error} {
       bins no_error     = {2'b00};
-      bins frame_error  = {2 me01};
-      bins parity_error = {2 me10};
+      bins frame_error  = {2'b01};
+      bins parity_error = {2'b10};
+      bins double_error = {2'b11};
     }
 
-    // Cross coverage across parity, stop bit configuration, and error state
-    cross_config_err: cross parity_cp, stop_cp, err_cp;
-
-    // Cross coverage across data corner cases and parity mode
-    cross_data_parity: cross data_cp, parity_cp;
+    // Cross coverage across data corner cases and error state
+    cross_data_err: cross data_cp, err_cp;
 
   endgroup
 

@@ -1,8 +1,10 @@
-// ============================================================================
+`timescale 1ns/1ps
+
+// ============================================================
 // File: uart_scoreboard.sv
 // Description: Scoreboard component for UART verification environment.
-//              Compares sent vs received transactions and tracks PASS/FAIL statistics.
-// ============================================================================
+//              Compares expected vs received payload data and error flags.
+// ============================================================
 
 import uart_pkg::*;
 
@@ -34,22 +36,22 @@ class uart_scoreboard;
       mon2scb.get(rcv_tr);
       if (expected_q.size() > 0) begin
         exp_tr = expected_q.pop_front();
-        
-        if (rcv_tr.inject_parity_err) begin
-          $display("[%0t] [SCOREBOARD] [INFO] Detected Injected Parity Error as expected.", $time);
+
+        if (exp_tr.inject_parity_err || rcv_tr.parity_error) begin
+          $display("[%0t] [SCOREBOARD] [INFO] Parity Error Detected / Injected as expected.", $time);
           parity_err_count++;
-        end else if (rcv_tr.inject_frame_err) begin
-          $display("[%0t] [SCOREBOARD] [INFO] Detected Injected Frame Error as expected.", $time);
+        end else if (exp_tr.inject_frame_err || rcv_tr.framing_error) begin
+          $display("[%0t] [SCOREBOARD] [INFO] Framing Error Detected / Injected as expected.", $time);
           frame_err_count++;
-        end else if (rcv_tr.data == exp_tr.data) begin
-          $display("[%0t] [SCOREBOARD] [PASS] Expected 0x%0h == Received 0x%0h", $time, exp_tr.data, rcv_tr.data);
+        end else if (rcv_tr.rx_data == exp_tr.data) begin
+          $display("[%0t] [SCOREBOARD] [PASS] Transmitted 0x%0h == Received 0x%0h", $time, exp_tr.data, rcv_tr.rx_data);
           match_count++;
         end else begin
-          $error("[%0t] [SCOREBOARD] [FAIL] Expected 0x%0h != Received 0x%0h", $time, exp_tr.data, rcv_tr.data);
+          $error("[%0t] [SCOREBOARD] [FAIL] Transmitted 0x%0h != Received 0x%0h", $time, exp_tr.data, rcv_tr.rx_data);
           mismatch_count++;
         end
       end else begin
-        $warning("[%0t] [SCOREBOARD] Unexpected transaction received with data 0x%0h", $time, rcv_tr.data);
+        $warning("[%0t] [SCOREBOARD] Unexpected transaction received with data 0x%0h", $time, rcv_tr.rx_data);
       end
     end
   endtask

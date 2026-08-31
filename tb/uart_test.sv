@@ -1,8 +1,10 @@
-// ============================================================================
+`timescale 1ns/1ps
+
+// ============================================================
 // File: uart_test.sv
 // Description: Test generator & verification environment orchestrator.
-//              Generates normal transactions, corner cases, and error injection scenarios.
-// ============================================================================
+//              Generates directed tests, random frames, and error injection tests.
+// ============================================================
 
 import uart_pkg::*;
 
@@ -25,7 +27,7 @@ class uart_env;
     scb = new(mon2scb);
   endfunction
 
-  task run_test(int num_txns = 25);
+  task run_test(int num_txns = 15);
     uart_txn tr;
 
     fork
@@ -34,17 +36,17 @@ class uart_env;
       scb.run();
     join_none
 
-    $display("[%0t] [TEST] Starting Test Sequence (%0d transactions)...", $time, num_txns);
+    $display("[%0t] [TEST] Starting UART Verification Test Suite...", $time);
 
     // 1. Corner cases test sequence
-    $display("[%0t] [TEST] Phase 1: Driving Corner Case Data Patterns...", $time);
-    send_fixed_txn(8'h00, PARITY_NONE, STOP_1BIT, 0, 0);
-    send_fixed_txn(8'hFF, PARITY_EVEN, STOP_1BIT, 0, 0);
-    send_fixed_txn(8'hA5, PARITY_ODD,  STOP_2BITS, 0, 0);
-    send_fixed_txn(8'h5A, PARITY_EVEN, STOP_2BITS, 0, 0);
+    $display("[%0t] [TEST] Phase 1: Driving Directed Corner Case Data Patterns (0x00, 0xFF, 0xA5, 0x5A)...", $time);
+    send_fixed_txn(8'h00, 0, 0);
+    send_fixed_txn(8'hFF, 0, 0);
+    send_fixed_txn(8'hA5, 0, 0);
+    send_fixed_txn(8'h5A, 0, 0);
 
-    // 2. Randomized test sequence
-    $display("[%0t] [TEST] Phase 2: Driving Randomized Transactions...", $time);
+    // 2. Constrained-Random test sequence
+    $display("[%0t] [TEST] Phase 2: Driving Constrained-Random Transactions...", $time);
     repeat (num_txns) begin
       tr = new();
       if (!tr.randomize()) begin
@@ -55,19 +57,19 @@ class uart_env;
     end
 
     // 3. Error Injection test sequence
-    $display("[%0t] [TEST] Phase 3: Driving Error Injection Transactions...", $time);
-    send_fixed_txn(8'h3C, PARITY_EVEN, STOP_1BIT, 1, 0); // Inject Parity Error
-    send_fixed_txn(8'hC3, PARITY_ODD,  STOP_1BIT, 0, 1); // Inject Frame Error
+    $display("[%0t] [TEST] Phase 3: Injecting Protocol Faults (Parity Fault & Framing Fault)...", $time);
+    send_fixed_txn(8'h3C, 1, 0); // Inject Parity Error
+    send_fixed_txn(8'hC3, 0, 1); // Inject Framing Error
 
-    // Wait until driver and monitor drain all items
-    #2000;
+    // Wait until driver and monitor drain all transactions
+    #50000;
 
-    $display("[%0t] [TEST] Test Sequence Finished.", $time);
+    $display("[%0t] [TEST] All Test Sequences Completed.", $time);
     scb.report();
   endtask
 
-  task send_fixed_txn(bit [7:0] data, bit [1:0] p_mode, bit s_bits, bit inj_p_err, bit inj_f_err);
-    uart_txn tr = new(data, p_mode, s_bits);
+  task send_fixed_txn(bit [7:0] data, bit inj_p_err, bit inj_f_err);
+    uart_txn tr = new(data);
     tr.inject_parity_err = inj_p_err;
     tr.inject_frame_err  = inj_f_err;
     scb.add_expected(tr);

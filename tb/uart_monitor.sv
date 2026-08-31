@@ -1,8 +1,10 @@
-// ============================================================================
+`timescale 1ns/1ps
+
+// ============================================================
 // File: uart_monitor.sv
-// Description: Monitor component for UART verification environment.
-//              Samples interface signals on rx_valid and sends to Scoreboard.
-// ============================================================================
+// Description: Passive Monitor component for UART verification environment.
+//              Samples interface signals on rx_done assertion.
+// ============================================================
 
 import uart_pkg::*;
 
@@ -21,13 +23,12 @@ class uart_monitor;
     uart_txn tr;
     forever begin
       @(vif.mon_cb);
-      if (vif.mon_cb.rx_valid) begin
+      if (vif.mon_cb.rx_done || vif.mon_cb.framing_error || vif.mon_cb.parity_error) begin
         tr = new();
-        tr.data              = vif.mon_cb.rx_data;
-        tr.parity_mode       = vif.mon_cb.parity_mode;
-        tr.stop_bits_sel     = vif.mon_cb.stop_bits_sel;
-        tr.inject_parity_err = vif.mon_cb.parity_err;
-        tr.inject_frame_err  = vif.mon_cb.frame_err;
+        tr.data          = vif.mon_cb.tx_data; // Expected tx data
+        tr.rx_data       = vif.mon_cb.rx_data; // Sampled rx data
+        tr.framing_error = vif.mon_cb.framing_error;
+        tr.parity_error  = vif.mon_cb.parity_error;
 
         num_monitored++;
         tr.display("MONITOR");

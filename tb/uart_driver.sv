@@ -1,8 +1,10 @@
-// ============================================================================
+`timescale 1ns/1ps
+
+// ============================================================
 // File: uart_driver.sv
 // Description: Driver component for UART verification environment.
-//              Fetches transactions from mailbox and drives interface signals.
-// ============================================================================
+//              Drives tx_start, tx_data, and controls serial rx line.
+// ============================================================
 
 import uart_pkg::*;
 
@@ -22,19 +24,18 @@ class uart_driver;
     forever begin
       gen2drv.get(tr);
       @(vif.drv_cb);
-      
-      // Wait if DUT is currently busy
+
+      // Wait if DUT transmitter is busy
       while (vif.drv_cb.tx_busy) @(vif.drv_cb);
 
       vif.drv_cb.tx_data           <= tr.data;
-      vif.drv_cb.parity_mode       <= tr.parity_mode;
-      vif.drv_cb.stop_bits_sel     <= tr.stop_bits_sel;
       vif.drv_cb.inject_parity_err <= tr.inject_parity_err;
       vif.drv_cb.inject_frame_err  <= tr.inject_frame_err;
-      vif.drv_cb.tx_start          <= 1'b1;
 
+      // Pulse tx_start to initiate transmission
+      vif.drv_cb.tx_start <= 1'b1;
       @(vif.drv_cb);
-      vif.drv_cb.tx_start          <= 1'b0;
+      vif.drv_cb.tx_start <= 1'b0;
 
       // Wait until transmission completes
       while (vif.drv_cb.tx_busy) @(vif.drv_cb);
