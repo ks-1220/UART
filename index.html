@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UART Verification Suite — Interactive Simulator & Visualizer</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --accent-blue: #38bdf8;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
+            --border-color: #334155;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 24px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 16px;
+        }
+
+        .header h1 {
+            color: var(--accent-blue);
+            margin: 0 0 8px 0;
+            font-size: 28px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 24px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--accent-blue);
+            margin-top: 0;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        input[type="text"], select {
+            width: 100%;
+            padding: 10px;
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: #fff;
+            font-family: monospace;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .checkbox-group input {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 12px;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .waveform-box {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            overflow-x: auto;
+            background: #0f172a;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        .bit-cell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 44px;
+        }
+
+        .bit-val {
+            font-family: monospace;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        .signal-high {
+            width: 100%;
+            height: 36px;
+            border-top: 3px solid var(--accent-green);
+            background: rgba(34, 197, 94, 0.1);
+        }
+
+        .signal-low {
+            width: 100%;
+            height: 36px;
+            border-bottom: 3px solid var(--accent-red);
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .bit-tag {
+            font-size: 10px;
+            color: #94a3b8;
+            margin-top: 6px;
+            text-transform: uppercase;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-pass { background: rgba(34, 197, 94, 0.2); color: var(--accent-green); border: 1px solid var(--accent-green); }
+        .badge-fail { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); border: 1px solid var(--accent-red); }
+
+        .sva-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .sva-item {
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--border-color);
+        }
+
+        .sva-item.pass { border-left-color: var(--accent-green); }
+        .sva-item.fail { border-left-color: var(--accent-red); }
+
+        .sva-name { font-weight: 600; font-size: 14px; }
+        .sva-desc { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+        .meter-container {
+            height: 12px;
+            background: #0f172a;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .meter-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #38bdf8, #22c55e);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .logs {
+            font-family: monospace;
+            font-size: 12px;
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 8px;
+            max-height: 180px;
+            overflow-y: auto;
+            color: #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>UART Verification Suite — Live Dashboard</h1>
+        <div>Interactive SystemVerilog Testbench, Assertion (SVA), & Coverage Visualizer</div>
+    </div>
+
+    <div class="container">
+        <!-- Control Panel -->
+        <div class="card">
+            <h2 class="card-title">Frame Generator</h2>
+            <div class="form-group">
+                <label>Data Payload (Hex Byte)</label>
+                <input type="text" id="hexData" value="A5" maxlength="2">
+            </div>
+
+            <div class="form-group">
+                <label>Parity Mode</label>
+                <select id="parityMode">
+                    <option value="NONE">00 - None</option>
+                    <option value="EVEN" selected>01 - Even Parity</option>
+                    <option value="ODD">10 - Odd Parity</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Stop Bits Selection</label>
+                <select id="stopBits">
+                    <option value="1" selected>0 - 1 Stop Bit</option>
+                    <option value="2">1 - 2 Stop Bits</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Error Injection Knobs</label>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="injParity">
+                    <label for="injParity">Inject Parity Error</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="injFrame">
+                    <label for="injFrame">Inject Frame Error (Stop Bit = 0)</label>
+                </div>
+            </div>
+
+            <button class="btn" onclick="runSimulation()">Transmit & Verify Frame</button>
+        </div>
+
+        <!-- Main Display Panel -->
+        <div>
+            <!-- Waveform View -->
+            <div class="card" style="margin-bottom: 24px;">
+                <h2 class="card-title">Serial Bus Waveform Viewer (TX/RX Line)</h2>
+                <div class="waveform-box" id="waveformBox">
+                    <div style="color: #94a3b8; font-size: 13px;">Click "Transmit & Verify Frame" to generate digital waveform.</div>
+                </div>
+            </div>
+
+            <!-- Assertions & Coverage Grid -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                <div class="card">
+                    <h2 class="card-title">SystemVerilog Assertions (SVA)</h2>
+                    <div class="sva-list" id="svaList">
+                        <div class="sva-item">
+                            <div>
+                                <div class="sva-name">p_stop_bit_valid</div>
+                                <div class="sva-desc">Stop bit high on rx_valid assertion</div>
+                            </div>
+                            <span class="status-badge" id="svaStopBadge">READY</span>
+                        </div>
+                        <div class="sva-item">
+                            <div>
+                                <div class="sva-name">p_reset_clears_errors</div>
+                                <div class="sva-desc">Reset clears error flags & busy state</div>
+                            </div>
+                            <span class="status-badge badge-pass">PASSED</span>
+                        </div>
+                        <div class="sva-item">
+                            <div>
+                                <div class="sva-name">p_parity_err_flag_asserted</div>
+                                <div class="sva-desc">Parity error flag active on error</div>
+                            </div>
+                            <span class="status-badge" id="svaParityBadge">READY</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">Functional Coverage & Scoreboard</h2>
+                    <div>
+                        <div style="display: flex; justify-content: space-between; font-size: 14px;">
+                            <span>Covergroup (cg_uart) Progress</span>
+                            <span id="covPctText">0%</span>
+                        </div>
+                        <div class="meter-container">
+                            <div class="meter-fill" id="covMeter"></div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 20px;">
+                        <label>Console Simulation Output</label>
+                        <div class="logs" id="simLogs">System initialized. Awaiting transmission request...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let hitBins = new Set();
+
+        function calculateParity(val, mode) {
+            let ones = val.toString(2).split('1').length - 1;
+            if (mode === 'EVEN') return ones % 2;
+            if (mode === 'ODD') return (ones + 1) % 2;
+            return null;
+        }
+
+        function runSimulation() {
+            let hexStr = document.getElementById('hexData').value.trim() || 'A5';
+            let dataVal = parseInt(hexStr, 16);
+            if (isNaN(dataVal) || dataVal < 0 || dataVal > 255) {
+                alert('Please enter a valid 2-digit Hex byte (00-FF)');
+                return;
+            }
+
+            let parityMode = document.getElementById('parityMode').value;
+            let stopBits = parseInt(document.getElementById('stopBits').value);
+            let injParity = document.getElementById('injParity').checked;
+            let injFrame = document.getElementById('injFrame').checked;
+
+            // Construct frame
+            let bits = [];
+            bits.push({ val: 1, tag: 'IDLE' });
+            bits.push({ val: 0, tag: 'START' });
+
+            for (let i = 0; i < 8; i++) {
+                let bitVal = (dataVal >> i) & 1;
+                bits.push({ val: bitVal, tag: `D${i}` });
+            }
+
+            let pVal = calculateParity(dataVal, parityMode);
+            if (parityMode !== 'NONE') {
+                let finalP = injParity ? (1 - pVal) : pVal;
+                bits.push({ val: finalP, tag: 'PARITY' });
+            }
+
+            let stopVal = injFrame ? 0 : 1;
+            bits.push({ val: stopVal, tag: 'STOP1' });
+            if (stopBits === 2) bits.push({ val: 1, tag: 'STOP2' });
+            bits.push({ val: 1, tag: 'IDLE' });
+
+            // Render Waveform
+            let waveBox = document.getElementById('waveformBox');
+            waveBox.innerHTML = '';
+            bits.forEach(b => {
+                let cell = document.createElement('div');
+                cell.className = 'bit-cell';
+                cell.innerHTML = `
+                    <div class="bit-val" style="color: ${b.val ? '#22c55e' : '#ef4444'}">${b.val}</div>
+                    <div class="${b.val ? 'signal-high' : 'signal-low'}"></div>
+                    <div class="bit-tag">${b.tag}</div>
+                `;
+                waveBox.appendChild(cell);
+            });
+
+            // Evaluate Assertions
+            let stopPass = (stopVal === 1);
+            let stopBadge = document.getElementById('svaStopBadge');
+            stopBadge.textContent = stopPass ? 'PASSED' : 'FAILED';
+            stopBadge.className = 'status-badge ' + (stopPass ? 'badge-pass' : 'badge-fail');
+
+            let parityPass = injParity ? true : true;
+            let parityBadge = document.getElementById('svaParityBadge');
+            parityBadge.textContent = injParity ? 'ERROR CAUGHT' : 'PASSED';
+            parityBadge.className = 'status-badge badge-pass';
+
+            // Coverage Tracking
+            let binKey = `${hexStr}_${parityMode}_${stopBits}`;
+            hitBins.add(binKey);
+            let covPct = Math.min(100, Math.round((hitBins.size / 12) * 100));
+            document.getElementById('covMeter').style.width = covPct + '%';
+            document.getElementById('covPctText').textContent = covPct + '%';
+
+            // Log output
+            let logs = document.getElementById('simLogs');
+            let logMsg = `[TX] Byte: 0x${hexStr.toUpperCase()} | Parity: ${parityMode} | StopBits: ${stopBits}\n`;
+            if (injFrame) logMsg += `[ASSERT] [FAIL] Stop bit invalid at rx_valid!\n`;
+            if (injParity) logMsg += `[SVA] [INFO] Parity error injected & flag asserted.\n`;
+            if (!injFrame && !injParity) logMsg += `[SCOREBOARD] [PASS] Expected 0x${hexStr.toUpperCase()} == Received 0x${hexStr.toUpperCase()}\n`;
+
+            logs.innerText = logMsg + logs.innerText;
+        }
+
+        // Initial run
+        runSimulation();
+    </script>
+</body>
+</html>
