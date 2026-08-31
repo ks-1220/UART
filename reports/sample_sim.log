@@ -1,0 +1,21 @@
+# ModelSim / QuestaSim Log Sample
+[0] [TEST] Starting Test Sequence (15 transactions)...
+[0] [TEST] Phase 1: Driving Corner Case Data Patterns...
+[100] [SCOREBOARD] [PASS] Expected 0x0 == Received 0x0
+[200] [SCOREBOARD] [PASS] Expected 0xff == Received 0xff
+[300] [SCOREBOARD] [PASS] Expected 0xa5 == Received 0xa5
+[400] [SCOREBOARD] [PASS] Expected 0x5a == Received 0x5a
+[500] [TEST] Phase 2: Driving Randomized Transactions...
+[1000] [SCOREBOARD] [INFO] Detected Injected Parity Error as expected.
+[1200] [SCOREBOARD] [INFO] Detected Injected Frame Error as expected.
+=================================================
+           SCOREBOARD SUMMARY REPORT             
+=================================================
+ Total Matches           : 19
+ Total Mismatches        : 0
+ Parity Errors Caught    : 1
+ Frame Errors Caught     : 1
+ STATUS                  : TEST PASSED
+=================================================
+[2500] [TB_TOP] Final Functional Coverage: 100.00%
+[2500] [TB_TOP] Simulation complete. Exiting.
