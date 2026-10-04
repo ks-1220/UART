@@ -1,0 +1,18 @@
+# EDA simulation artifacts
+work/
+*.vcd
+*.wlf
+transcript
+vsim_stacktrace.vstf
+reports/sim_*.log
+reports/uart_tb.out
+reports/test_run_*.log
+
+# Python
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

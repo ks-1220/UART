@@ -20,7 +20,7 @@ exit /b 1
 :RUN_MODELSIM
 echo [INFO] Running compilation with ModelSim / QuestaSim...
 vlib work
-vlog -sv -work work rtl/uart_stub.sv tb/uart_if.sv tb/uart_pkg.sv tb/uart_driver.sv tb/uart_monitor.sv tb/uart_scoreboard.sv tb/uart_assertions.sv tb/uart_coverage.sv tb/uart_test.sv tb/uart_tb_top.sv
+vlog -sv -work work tb/uart_pkg.sv tb/uart_if.sv rtl/uart_tx.sv rtl/uart_rx.sv rtl/uart_top.sv rtl/uart_stub.sv tb/uart_driver.sv tb/uart_monitor.sv tb/uart_scoreboard.sv tb/uart_assertions.sv tb/uart_coverage.sv tb/uart_test.sv tb/uart_tb_top.sv
 if %errorlevel% neq 0 (
     echo [ERROR] Compilation failed!
     exit /b %errorlevel%
@@ -32,7 +32,8 @@ goto END
 
 :RUN_ICARUS
 echo [INFO] Running compilation with Icarus Verilog...
-iverilog -g2012 -o reports/uart_tb.out rtl/uart_stub.sv tb/uart_if.sv tb/uart_pkg.sv tb/uart_driver.sv tb/uart_monitor.sv tb/uart_scoreboard.sv tb/uart_assertions.sv tb/uart_coverage.sv tb/uart_test.sv tb/uart_tb_top.sv
+echo [NOTE] Icarus has limited SystemVerilog class/mailbox support; use ModelSim/Questa for full TB. Trying compile...
+iverilog -g2012 -o reports/uart_tb.out tb/uart_pkg.sv tb/uart_if.sv rtl/uart_tx.sv rtl/uart_rx.sv rtl/uart_top.sv rtl/uart_stub.sv tb/uart_driver.sv tb/uart_monitor.sv tb/uart_scoreboard.sv tb/uart_assertions.sv tb/uart_coverage.sv tb/uart_test.sv tb/uart_tb_top.sv
 if %errorlevel% neq 0 (
     echo [ERROR] Icarus compilation failed!
     exit /b %errorlevel%

@@ -17,7 +17,8 @@ module uart_assertions (
   input logic       tx_busy,
   input logic       rx_done,
   input logic       parity_error,
-  input logic       framing_error
+  input logic       framing_error,
+  input logic [1:0] parity_mode // 2'b00: None, 2'b01: Even, 2'b10: Odd
 );
 
   default clocking cb @(posedge clk); endclocking
@@ -59,10 +60,51 @@ module uart_assertions (
     else $error("[ASSERT] rx_done was active for more than 1 clock cycle at %0t", $time);
 
   // --------------------------------------------------------------------------
+  // Property 5: TX line must be idle HIGH when transmitter is not busy
+  // Covers synopsis 8.5 "Correct frame progression / IDLE state"
+  // --------------------------------------------------------------------------
+  property p_tx_idle_high;
+    (!tx_busy && !reset && !tx_start) |-> (tx == 1'b1);
+  endproperty
+  assert property(p_tx_idle_high)
+    else $error("[ASSERT] TX not idle-high while tx_busy==0 at %0t", $time);
+
+  // --------------------------------------------------------------------------
+  // Property 6: Start bit must drive TX low shortly after tx_start
+  // Covers synopsis 8.5 "Correct start-bit behavior"
+  // --------------------------------------------------------------------------
+  property p_start_bit_valid;
+    (tx_start && !reset) |-> ##[1:50] (tx == 1'b0);
+  endproperty
+  assert property(p_start_bit_valid)
+    else $error("[ASSERT] Start bit not driven low after tx_start at %0t", $time);
+
+  // --------------------------------------------------------------------------
+  // Property 7: parity_err may only assert when parity checking is enabled
+  // Covers synopsis 8.5 "Correct error-indication behavior"
+  // --------------------------------------------------------------------------
+  property p_parity_err_flag_asserted;
+    (rx_done && parity_error) |-> (parity_mode != 2'b00);
+  endproperty
+  assert property(p_parity_err_flag_asserted)
+    else $error("[ASSERT] parity_error asserted with parity disabled at %0t", $time);
+
+  // --------------------------------------------------------------------------
+  // Property 8: frame_err must correlate with corrupted stop bit (RX low)
+  // Covers synopsis 8.5 "Correct stop-bit condition"
+  // --------------------------------------------------------------------------
+  property p_frame_err_flag_asserted;
+    (rx_done && framing_error) |-> (rx == 1'b0);
+  endproperty
+  assert property(p_frame_err_flag_asserted)
+    else $error("[ASSERT] frame_err asserted but stop bit not low at %0t", $time);
+
+  // --------------------------------------------------------------------------
   // Cover Properties for SVA Reachability Verification
   // --------------------------------------------------------------------------
   cover property (rx_done && !parity_error && !framing_error);
   cover property (parity_error);
   cover property (framing_error);
+  cover property (!tx_busy && (tx == 1'b1));
 
 endmodule

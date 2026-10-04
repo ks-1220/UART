@@ -68,7 +68,8 @@ module uart_tb_top;
     .tx_busy       (vif.tx_busy),
     .rx_done       (vif.rx_done),
     .parity_error  (vif.parity_error),
-    .framing_error (vif.framing_error)
+    .framing_error (vif.framing_error),
+    .parity_mode   (2'b01) // DUT configured PARITY_ENABLE=1, EVEN
   );
 
   // Functional Coverage Binding
@@ -78,7 +79,10 @@ module uart_tb_top;
     .rx_done       (vif.rx_done),
     .rx_data       (vif.rx_data),
     .parity_error  (vif.parity_error),
-    .framing_error (vif.framing_error)
+    .framing_error (vif.framing_error),
+    .tx_busy       (vif.tx_busy),
+    .parity_mode   (2'b01), // matches DUT even-parity config
+    .stop_bits_sel (1'b0)   // matches DUT STOP_BITS=1
   );
 
   // Testbench Execution

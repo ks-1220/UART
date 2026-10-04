@@ -1,0 +1,82 @@
+{
+  "total": 8,
+  "matches": 6,
+  "mismatches": 0,
+  "parity_errors": 1,
+  "frame_errors": 1,
+  "coverage_pct": 27.8,
+  "tests": [
+    {
+      "test_id": "T04/T06/T07",
+      "data": "0xA5",
+      "parity": "EVEN",
+      "stop_bits": 1,
+      "inject_parity": false,
+      "inject_frame": false,
+      "sva_stop_pass": true
+    },
+    {
+      "test_id": "T04/T06/T07",
+      "data": "0xFF",
+      "parity": "ODD",
+      "stop_bits": 2,
+      "inject_parity": false,
+      "inject_frame": false,
+      "sva_stop_pass": true
+    },
+    {
+      "test_id": "T04/T06",
+      "data": "0x00",
+      "parity": "NONE",
+      "stop_bits": 1,
+      "inject_parity": false,
+      "inject_frame": false,
+      "sva_stop_pass": true
+    },
+    {
+      "test_id": "T05-random",
+      "data": "0x39",
+      "parity": "EVEN",
+      "stop_bits": 1,
+      "inject_parity": false,
+      "inject_frame": false,
+      "sva_stop_pass": true
+    },
+    {
+      "test_id": "T08-b2b1",
+      "data": "0x41",
+      "parity": "EVEN",
+      "stop_bits": 1,
+      "inject_parity": false,
+      "inject_frame": false,
+      "sva_stop_pass": true
+    },
+    {
+      "test_id": "T08-b2b2",
+      "data": "0x42",
+      "parity": "EVEN",
+      "stop_bits": 1,
+      "inject_parity": false,
+      "inject_frame": false,
+      "sva_stop_pass": true
+    },
+    {
+      "test_id": "T09-parity-err",
+      "data": "0x3C",
+      "parity": "EVEN",
+      "stop_bits": 1,
+      "inject_parity": true,
+      "inject_frame": false,
+      "sva_stop_pass": true
+    },
+    {
+      "test_id": "T10-frame-err",
+      "data": "0xC3",
+      "parity": "ODD",
+      "stop_bits": 1,
+      "inject_parity": false,
+      "inject_frame": true,
+      "sva_stop_pass": false
+    }
+  ]
+}

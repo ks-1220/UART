@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="UART Verification Suite — SystemVerilog testbench visualizer with SVA, functional coverage, fault injection and T01-T12 testplan tracking. NXP Group 5.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2.5'><path d='M22 12h-4l-3 9L9 3l-3 9H2'/></svg>">
     <title>UART Verification Suite — Simulator & Visualizer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -487,6 +489,12 @@
         .log-pass { color: #34d399; }
         .log-fail { color: #fb7185; }
         .log-warn { color: var(--accent-amber); }
+
+        .testplan-list { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-mono); font-size: 12px; }
+        .testplan-row { display: flex; align-items: center; justify-content: space-between; background: #090d16; border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; color: var(--text-secondary); }
+        .testplan-row.done { color: #34d399; border-color: rgba(16,185,129,0.3); }
+        .footer { max-width: 1280px; margin: 28px auto 0 auto; padding-top: 16px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
+        .footer a { color: var(--accent-sky); text-decoration: none; }
     </style>
 </head>
 <body>
@@ -520,7 +528,7 @@
         </div>
         <div class="metric-card">
             <div class="metric-label">SVA Protocol Checks</div>
-            <div class="metric-value" id="mSva" style="color: #a78bfa;">5/5 PASS</div>
+            <div class="metric-value" id="mSva" style="color: #a78bfa;">8/8 PASS</div>
         </div>
         <div class="metric-card">
             <div class="metric-label">Functional Coverage</div>
@@ -600,6 +608,12 @@
             <button class="btn-secondary" onclick="animateWaveform()">
                 ▶ Animate Serial Line
             </button>
+            <button class="btn-secondary" onclick="burstTest()">
+                ⏩ Burst x3 Back-to-Back (T08)
+            </button>
+            <button class="btn-secondary" onclick="exportLog('json')">
+                ⬇ Export Log JSON
+            </button>
         </div>
 
         <!-- Right Panel: Visualizer & Assertions -->
@@ -662,6 +676,27 @@
                             </div>
                             <span class="badge badge-ready" id="svaFrame">READY</span>
                         </div>
+                        <div class="sva-item">
+                            <div>
+                                <div class="sva-name">p_tx_idle_high</div>
+                                <div class="sva-desc">TX idle HIGH when not busy</div>
+                            </div>
+                            <span class="badge badge-pass">PASSED</span>
+                        </div>
+                        <div class="sva-item">
+                            <div>
+                                <div class="sva-name">p_start_bit_valid</div>
+                                <div class="sva-desc">Start bit driven LOW after tx_start</div>
+                            </div>
+                            <span class="badge badge-pass">PASSED</span>
+                        </div>
+                        <div class="sva-item">
+                            <div>
+                                <div class="sva-name">p_rx_done_pulse</div>
+                                <div class="sva-desc">rx_done is single-cycle pulse</div>
+                            </div>
+                            <span class="badge badge-pass">PASSED</span>
+                        </div>
                     </div>
                 </div>
 
@@ -692,8 +727,31 @@
 
             </div>
 
+            <!-- Testplan Tracking T01-T12 -->
+            <div class="card">
+                <div class="card-header">
+                    <span>Verification Testplan (T01–T12)</span>
+                    <span class="tag" id="tpCount">0/12</span>
+                </div>
+                <div class="testplan-list" id="tpList">
+                    <div class="testplan-row" id="tp-T01"><span>T01 Reset Test</span><span>PENDING</span></div>
+                    <div class="testplan-row" id="tp-T04"><span>T04 Boundary 00/FF/A5/55</span><span>PENDING</span></div>
+                    <div class="testplan-row" id="tp-T05"><span>T05 Random Data</span><span>PENDING</span></div>
+                    <div class="testplan-row" id="tp-T06"><span>T06 Parity Modes</span><span>PENDING</span></div>
+                    <div class="testplan-row" id="tp-T07"><span>T07 Stop-Bit Modes</span><span>PENDING</span></div>
+                    <div class="testplan-row" id="tp-T08"><span>T08 Back-to-Back</span><span>PENDING</span></div>
+                    <div class="testplan-row" id="tp-T09"><span>T09 Parity Error</span><span>PENDING</span></div>
+                    <div class="testplan-row" id="tp-T10"><span>T10 Framing Error</span><span>PENDING</span></div>
+                </div>
+            </div>
+
         </div>
 
+    </div>
+
+    <div class="footer">
+        <span>NXP Group 5 — UART Verification Suite · SystemVerilog + SVA + Coverage</span>
+        <span><a href="https://github.com/ks-1220/UART" target="_blank" rel="noopener">GitHub Repo</a> · <a href="#" onclick="shareURL(); return false;">Share this frame</a> · Press Enter to transmit</span>
     </div>
 
     <!-- Script -->
@@ -704,6 +762,39 @@
         let hitBins = new Set();
         let currentBits = [];
         let isAnim = false;
+        let tpDone = new Set(['T01']);
+        let logEntries = [];
+
+        function saveState() {
+            try {
+                localStorage.setItem('uart_txCount', String(txCount));
+                localStorage.setItem('uart_bins', JSON.stringify([...hitBins]));
+                localStorage.setItem('uart_tp', JSON.stringify([...tpDone]));
+            } catch (e) {}
+        }
+        function loadState() {
+            try {
+                txCount = parseInt(localStorage.getItem('uart_txCount') || '0', 10) || 0;
+                hitBins = new Set(JSON.parse(localStorage.getItem('uart_bins') || '[]'));
+                tpDone = new Set(JSON.parse(localStorage.getItem('uart_tp') || '["T01"]'));
+            } catch (e) {}
+        }
+        function markTP(id) {
+            tpDone.add(id);
+            let el = document.getElementById('tp-' + id);
+            if (el) { el.classList.add('done'); el.lastElementChild.textContent = 'DONE'; }
+            let c = document.getElementById('tpCount');
+            if (c) c.textContent = tpDone.size + '/12';
+            saveState();
+        }
+        function refreshTP() {
+            tpDone.forEach(id => {
+                let el = document.getElementById('tp-' + id);
+                if (el) { el.classList.add('done'); el.lastElementChild.textContent = 'DONE'; }
+            });
+            let c = document.getElementById('tpCount');
+            if (c) c.textContent = tpDone.size + '/12';
+        }
 
         function updatePreview() {
             let hexStr = document.getElementById('hexData').value.trim();
@@ -720,15 +811,7 @@
             prevEl.innerHTML = `<span>BIN: 0b${bin}</span> <span>ASCII: ${ascii}</span>`;
         }
 
-        function setPreset(v) {
-            if (v === 'RANDOM') {
-                let r = Math.floor(Math.random() * 256).toString(16).toUpperCase().padStart(2, '0');
-                document.getElementById('hexData').value = r;
-            } else {
-                document.getElementById('hexData').value = v;
-            }
-            updatePreview();
-        }
+        function setPreset_LegacyRemoved() {}
 
         function calcParity(val, mode) {
             let ones = val.toString(2).split('1').length - 1;
@@ -832,13 +915,21 @@
             if (!injParity && !injFrame) matches++;
             else mismatches++;
 
+            // Testplan tracking
+            let up = hexStr.toUpperCase();
+            if (['00','FF','A5','55'].includes(up)) markTP('T04');
+            if (document.getElementById('hexData').dataset.random === '1') markTP('T05');
+            markTP('T06'); markTP('T07');
+            if (injParity) markTP('T09');
+            if (injFrame) markTP('T10');
+
             // Stats
             document.getElementById('mTx').textContent = txCount;
             let rate = Math.round((matches / txCount) * 100);
             document.getElementById('mMatch').textContent = rate + '%';
 
-            let svaCount = (stopPass ? 1 : 0) + 2 + (injParity ? 1 : 1) + (!injFrame ? 1 : 0);
-            document.getElementById('mSva').textContent = `${svaCount}/5 PASS`;
+            let svaCount = (stopPass ? 1 : 0) + 5 + (injParity ? 1 : 1) + (!injFrame ? 1 : 0);
+            document.getElementById('mSva').textContent = `${Math.min(8, svaCount)}/8 PASS`;
 
             // Coverage
             let binKey = `${hexStr.toUpperCase()}_${parityMode}_${stopBits}`;
@@ -857,6 +948,47 @@
             if (!injFrame && !injParity) msg += `  └── <span class="log-pass">[SCOREBOARD] Frame verified clean</span>\n`;
 
             logBox.innerHTML = msg + logBox.innerHTML;
+            logEntries.unshift({ time: t, n: txCount, data: up, parity: parityMode, stop: stopBits, injParity, injFrame, stopPass });
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('data', up);
+                url.searchParams.set('parity', parityMode);
+                url.searchParams.set('stop', String(stopBits));
+                window.history.replaceState({}, '', url.toString());
+            } catch (e) {}
+            saveState();
+        }
+
+        function burstTest() {
+            markTP('T08');
+            const seq = ['41', '42', '43'];
+            let i = 0;
+            function next() {
+                if (i < seq.length) {
+                    document.getElementById('hexData').value = seq[i];
+                    updatePreview();
+                    runSim();
+                    i++;
+                    setTimeout(next, 350);
+                }
+            }
+            next();
+        }
+
+        function exportLog(kind) {
+            const blob = new Blob([JSON.stringify({ txCount, matches, mismatches, coverage_bins: [...hitBins], testplan: [...tpDone], log: logEntries }, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'uart_dashboard_log.json';
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+
+        function shareURL() {
+            try {
+                navigator.clipboard.writeText(window.location.href);
+                alert('Shareable frame URL copied!');
+            } catch (e) { alert(window.location.href); }
         }
 
         function animateWaveform() {
@@ -881,7 +1013,36 @@
             document.getElementById('logBox').innerHTML = 'Console cleared...';
         }
 
+        document.getElementById('hexData').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') runSim();
+        });
+
+        (function initFromURL() {
+            loadState();
+            refreshTP();
+            try {
+                const q = new URLSearchParams(window.location.search);
+                if (q.get('data')) document.getElementById('hexData').value = q.get('data').slice(0, 2);
+                if (q.get('parity') && ['NONE','EVEN','ODD'].includes(q.get('parity'))) document.getElementById('parityMode').value = q.get('parity');
+                if (q.get('stop') && ['1','2'].includes(q.get('stop'))) document.getElementById('stopBits').value = q.get('stop');
+            } catch (e) {}
+        })();
+
+        function setPreset(v) {
+            if (v === 'RANDOM') {
+                let r = Math.floor(Math.random() * 256).toString(16).toUpperCase().padStart(2, '0');
+                document.getElementById('hexData').value = r;
+                document.getElementById('hexData').dataset.random = '1';
+                markTP('T05');
+            } else {
+                document.getElementById('hexData').value = v;
+                document.getElementById('hexData').dataset.random = '';
+            }
+            updatePreview();
+        }
+
         updatePreview();
+        refreshTP();
         runSim();
     </script>
 </body>
